@@ -1112,7 +1112,15 @@ Do not make optional improvements appear mandatory. Avoid adding unnecessary com
 
 Before moving into detailed implementation planning or technical execution, the agent MUST provide a visual representation of the proposed system.
 
-Use Mermaid diagrams whenever the environment supports them. If Mermaid is unavailable, use an ASCII diagram or another supported visual format.
+**Diagram format preference:** Always default to a narrow, vertically oriented ASCII diagram that fits within 80 columns (ideally 60–70) so it is fully visible without horizontal scrolling. Do not default to wide Mermaid flowcharts.
+
+Follow these rules when drawing architecture diagrams:
+
+- Use a single vertical flow with numbered steps.
+- List supporting components (AI layer, databases, storage, browser automation) in a short bulleted list below the diagram rather than placing them in side-by-side boxes or subgraphs.
+- Use Mermaid only when the user explicitly asks for it, and keep it strictly vertical and narrow.
+- If the system needs more detail, split it into two smaller diagrams or add a short list underneath instead of widening one diagram.
+- Before sending, check that no diagram line exceeds 80 characters.
 
 The purpose is to help the user understand what is being built before they start building it.
 
