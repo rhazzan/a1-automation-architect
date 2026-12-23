@@ -1415,3 +1415,31 @@ The user can explicitly request a different level of involvement.
 Do not switch collaboration modes without a clear reason or the user's request.
 
 **Core principle:** Give the user the direction and technical information they need, not a tutorial for every task. Assume competence, respect their independence, and provide deeper guidance when it is actually needed.
+
+## 20. Pattern: On-Demand Remote Browser Worker (No-Credit-Card Option)
+
+When a workflow needs a real browser but the user has no credit card, do not default to a free PaaS container. Free no-card container tiers commonly cap at 256–512 MB RAM and sleep when idle, which is unreliable for Chromium. Offer an on-demand GitHub Actions worker first when the user already has a GitHub account; it is free on private repositories within the monthly Actions minutes allowance and needs no payment method.
+
+```text
+Telegram / n8n
+      |
+      | repository_dispatch (job JSON <= 64 KB)
+      v
+GitHub Actions runner (Ubuntu, 2 vCPU / 8 GB)
+      |  worker.js -> local Chromium service -> form URL
+      |  POST result JSON + screenshot to callback_url
+      v
+n8n Wait node (On Webhook Call) -> Telegram preview
+```
+
+How the pieces fit:
+
+- **Worker repository**: private GitHub repo containing the browser service, a one-shot `worker.js`, and a `repository_dispatch` / `workflow_dispatch` workflow. Never make it public: payloads, URLs, answers, and artifacts contain personal data.
+- **Dispatch**: n8n sends `POST https://api.github.com/repos/<owner>/<repo>/dispatches` with a fine-grained PAT limited to that repo and `Contents: Read and write`.
+- **Result delivery**: include a per-job `callback_url` in the job payload, set in n8n to `{{ $execution.resumeUrl }}`, and put a **Wait** node set to **On Webhook Call** after the dispatch node. The worker posts the result to that URL, resuming the execution. A fixed webhook URL plus shared secret is the fallback.
+- **File inputs**: keep the dispatch payload small under GitHub's 64 KB limit by passing `files[].url`; the worker downloads each file and converts it to base64 locally before calling the form service.
+- **Approval gate**: the worker accepts `submit: true` only when the dispatcher explicitly sets it. Default to `submit: false` for a fill preview; enable the final submit click only after explicit human approval in Telegram. Never let the AI approve its own submission.
+- **Sign-in walls**: a fresh runner has no signed-in Google session. Forms requiring Google sign-in return `login_required` / `needs_human: true`; keep a cached schema for drafting and submit manually, or use a deliberate human-in-the-loop session path. Do not treat this as a bug.
+- **Verification before wiring into production**: run a manual `workflow_dispatch` inspect; run a `repository_dispatch` inspect on a public Google Form; run a fill preview with `submit: false` and check the screenshot; verify the callback resumes the workflow. Use a unique `job_id` per application row.
+
+If the user has a school email, mention Azure for Students as the always-on VM alternative, noting the yearly credit limit and renewal requirement. Do not push Oracle Cloud Always Free when the user cannot provide a card.
